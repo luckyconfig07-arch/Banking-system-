@@ -1,0 +1,340 @@
+
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+// Transaction Class
+class Transaction
+{
+public:
+    string type;
+    double amount;
+
+    Transaction(string t, double a)
+    {
+        type = t;
+        amount = a;
+    }
+
+    void display()
+    {
+        cout << type << " : Rs. " << amount << endl;
+    }
+};
+
+// Account Class
+class Account
+{
+public:
+    int accountNo;
+    double balance;
+    vector<Transaction> history;
+
+    Account(int no, double bal)
+    {
+        accountNo = no;
+        balance = bal;
+    }
+
+    void deposit(double amount)
+    {
+        if (amount > 0)
+        {
+            balance += amount;
+            history.push_back(Transaction("Deposit", amount));
+            cout << "Amount deposited successfully!\n";
+        }
+        else
+            cout << "Invalid amount!\n";
+    }
+
+    void withdraw(double amount)
+    {
+        if (amount <= 0)
+            cout << "Invalid amount!\n";
+        else if (amount <= balance)
+        {
+            balance -= amount;
+            history.push_back(Transaction("Withdrawal", amount));
+            cout << "Amount withdrawn successfully!\n";
+        }
+        else
+            cout << "Insufficient balance!\n";
+    }
+
+    void transfer(Account &receiver, double amount)
+    {
+        if (amount <= 0)
+            cout << "Invalid amount!\n";
+        else if (amount <= balance)
+        {
+            balance -= amount;
+            receiver.balance += amount;
+
+            history.push_back(Transaction("Transfer Sent", amount));
+            receiver.history.push_back(
+                Transaction("Transfer Received", amount));
+
+            cout << "Fund transferred successfully!\n";
+        }
+        else
+            cout << "Insufficient balance!\n";
+    }
+
+    void showBalance()
+    {
+        cout << "Account Number: " << accountNo << endl;
+        cout << "Current Balance: Rs. " << balance << endl;
+    }
+
+    void showHistory()
+    {
+        cout << "\nTransaction History:\n";
+
+        if (history.empty())
+        {
+            cout << "No transactions found.\n";
+            return;
+        }
+
+        for (int i = 0; i < history.size(); i++)
+        {
+            history[i].display();
+        }
+    }
+};
+
+// Customer Class
+class Customer
+{
+public:
+    int customerId;
+    string name;
+    Account *account;
+
+    Customer(int id, string n)
+    {
+        customerId = id;
+        name = n;
+        account = nullptr;
+    }
+
+    void displayCustomer()
+    {
+        cout << "\nCustomer ID: " << customerId << endl;
+        cout << "Customer Name: " << name << endl;
+
+        if (account != nullptr)
+            account->showBalance();
+        else
+            cout << "No account created.\n";
+    }
+};
+
+// Main Banking System
+int main()
+{
+    vector<Customer> customers;
+
+    int choice, id = 1, accNo = 1001;
+    int customerId, sender, receiver;
+    double amount;
+    string name;
+
+    do
+    {
+        cout << "\n===== BANKING SYSTEM =====\n";
+        cout << "1. Create Customer\n";
+        cout << "2. Create Account\n";
+        cout << "3. Deposit Money\n";
+        cout << "4. Withdraw Money\n";
+        cout << "5. Fund Transfer\n";
+        cout << "6. Account Information\n";
+        cout << "7. Transaction History\n";
+        cout << "8. Exit\n";
+
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice)
+        {
+        case 1:
+            cout << "Enter Customer Name: ";
+            cin >> name;
+
+            customers.emplace_back(id++, name);
+
+            cout << "Customer created successfully!\n";
+            break;
+
+        case 2:
+            cout << "Enter Customer ID: ";
+            cin >> customerId;
+
+            {
+                bool found = false;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == customerId)
+                    {
+                        if (c.account != nullptr)
+                        {
+                            cout << "Account already exists!\n";
+                        }
+                        else
+                        {
+                            c.account = new Account(accNo++, 0);
+                            cout << "Account created successfully!\n";
+                            c.account->showBalance();
+                        }
+
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    cout << "Customer not found!\n";
+            }
+            break;
+
+        case 3:
+            cout << "Enter Customer ID: ";
+            cin >> customerId;
+            cout << "Enter Amount: ";
+            cin >> amount;
+
+            {
+                bool found = false;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == customerId && c.account != nullptr)
+                    {
+                        c.account->deposit(amount);
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    cout << "Account not found!\n";
+            }
+            break;
+
+        case 4:
+            cout << "Enter Customer ID: ";
+            cin >> customerId;
+            cout << "Enter Amount: ";
+            cin >> amount;
+
+            {
+                bool found = false;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == customerId && c.account != nullptr)
+                    {
+                        c.account->withdraw(amount);
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    cout << "Account not found!\n";
+            }
+            break;
+
+        case 5:
+            cout << "Enter Sender Customer ID: ";
+            cin >> sender;
+            cout << "Enter Receiver Customer ID: ";
+            cin >> receiver;
+            cout << "Enter Amount: ";
+            cin >> amount;
+
+            {
+                Customer *s = nullptr, *r = nullptr;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == sender)
+                        s = &c;
+
+                    if (c.customerId == receiver)
+                        r = &c;
+                }
+
+                if (s != nullptr && r != nullptr &&
+                    s->account != nullptr && r->account != nullptr &&
+                    s != r)
+                {
+                    s->account->transfer(*r->account, amount);
+                }
+                else
+                    cout << "Invalid customer or account!\n";
+            }
+            break;
+
+        case 6:
+            cout << "Enter Customer ID: ";
+            cin >> customerId;
+
+            {
+                bool found = false;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == customerId)
+                    {
+                        c.displayCustomer();
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    cout << "Customer not found!\n";
+            }
+            break;
+
+        case 7:
+            cout << "Enter Customer ID: ";
+            cin >> customerId;
+
+            {
+                bool found = false;
+
+                for (auto &c : customers)
+                {
+                    if (c.customerId == customerId && c.account != nullptr)
+                    {
+                        c.account->showHistory();
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    cout << "Account not found!\n";
+            }
+            break;
+
+        case 8:
+            cout << "Thank you for using Banking System!\n";
+            break;
+
+        default:
+            cout << "Invalid choice! Try again.\n";
+        }
+
+    } while (choice != 8);
+
+    for (auto &c : customers)
+        delete c.account;
+
+    return 0;
+}
